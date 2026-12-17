@@ -47,7 +47,7 @@ end
                 model,
                 sampler,
                 num_warmup;
-                chain_type = Chains,
+                chain_type = AbstractMCMC.SamplingOutput,
                 num_warmup,
                 discard_initial,
                 progress = false,

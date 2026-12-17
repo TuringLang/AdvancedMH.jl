@@ -3,7 +3,6 @@ using AbstractMCMC
 using DiffResults
 using Distributions
 using ForwardDiff
-using MCMCChains
 using StructArrays
 
 using LogDensityProblems: LogDensityProblems
@@ -106,38 +105,38 @@ include("util.jl")
         spl1 = StaticMH([Normal(0,1), Normal(0, 1)])
 
         chain1 = sample(model, spl1, MCMCDistributed(), 10000, 4;
-                        param_names=["μ", "σ"], chain_type=Chains, progress=false)
-        @test mean(chain1["μ"]) ≈ 0.0 atol=0.1
-        @test mean(chain1["σ"]) ≈ 1.0 atol=0.1
+                        param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput, progress=false)
+        @test mean(draw -> draw.params[1], chain1.samples) ≈ 0.0 atol=0.1
+        @test mean(draw -> draw.params[2], chain1.samples) ≈ 1.0 atol=0.1
 
         if VERSION >= v"1.3"
             chain2 = sample(model, spl1, MCMCThreads(), 10000, 4;
-                            param_names=["μ", "σ"], chain_type=Chains, progress=false)
-            @test mean(chain2["μ"]) ≈ 0.0 atol=0.1
-            @test mean(chain2["σ"]) ≈ 1.0 atol=0.1
+                            param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput, progress=false)
+            @test mean(draw -> draw.params[1], chain2.samples) ≈ 0.0 atol=0.1
+            @test mean(draw -> draw.params[2], chain2.samples) ≈ 1.0 atol=0.1
         end
     end
 
-    @testset "MCMCChains" begin
+    @testset "SamplingOutput" begin
         # Array of parameters
         chain1 = sample(
             model, StaticMH([Normal(0,1), Normal(0, 1)]), 10_000;
-            param_names=["μ", "σ"], chain_type=Chains, progress=false
+            param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput, progress=false
         )
-        @test chain1 isa Chains
-        @test range(chain1) == 1:10_000
-        @test mean(chain1["μ"]) ≈ 0.0 atol=0.1
-        @test mean(chain1["σ"]) ≈ 1.0 atol=0.1
+        @test chain1 isa AbstractMCMC.SamplingOutput
+        @test chain1.iterations == 1:10_000
+        @test mean(draw -> draw.params[1], chain1.samples) ≈ 0.0 atol=0.1
+        @test mean(draw -> draw.params[2], chain1.samples) ≈ 1.0 atol=0.1
 
         chain1b = sample(
             model, StaticMH([Normal(0,1), Normal(0, 1)]), 10_000;
-            param_names=["μ", "σ"], chain_type=Chains, discard_initial=25, thinning=4,
+            param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput, discard_initial=25, thinning=4,
             progress=false
         )
-        @test chain1b isa Chains
-        @test range(chain1b) == range(26; step=4, length=10_000)
-        @test mean(chain1b["μ"]) ≈ 0.0 atol=0.15
-        @test mean(chain1b["σ"]) ≈ 1.0 atol=0.1
+        @test chain1b isa AbstractMCMC.SamplingOutput
+        @test chain1b.iterations == range(26; step=4, length=10_000)
+        @test mean(draw -> draw.params[1], chain1b.samples) ≈ 0.0 atol=0.15
+        @test mean(draw -> draw.params[2], chain1b.samples) ≈ 1.0 atol=0.1
 
         # NamedTuple of parameters
         chain2 = sample(
@@ -145,46 +144,67 @@ include("util.jl")
             MetropolisHastings(
                 (μ = StaticProposal(Normal(0,1)), σ = StaticProposal(Normal(0, 1)))
             ), 10_000;
-            chain_type=Chains,
+            chain_type=AbstractMCMC.SamplingOutput,
             progress=false
         )
-        @test chain2 isa Chains
-        @test range(chain2) == 1:10_000
-        @test mean(chain2["μ"]) ≈ 0.0 atol=0.1
-        @test mean(chain2["σ"]) ≈ 1.0 atol=0.1
+        @test chain2 isa AbstractMCMC.SamplingOutput
+        @test chain2.iterations == 1:10_000
+        @test mean(draw -> draw.params.μ, chain2.samples) ≈ 0.0 atol=0.1
+        @test mean(draw -> draw.params.σ, chain2.samples) ≈ 1.0 atol=0.1
 
         chain2b = sample(
             model,
             MetropolisHastings(
                 (μ = StaticProposal(Normal(0,1)), σ = StaticProposal(Normal(0, 1)))
             ), 10_000;
-            chain_type=Chains, discard_initial=25, thinning=4,
+            chain_type=AbstractMCMC.SamplingOutput, discard_initial=25, thinning=4,
             progress=false
         )
-        @test chain2b isa Chains
-        @test range(chain2b) == range(26; step=4, length=10_000)
-        @test mean(chain2b["μ"]) ≈ 0.0 atol=0.1
-        @test mean(chain2b["σ"]) ≈ 1.0 atol=0.1
+        @test chain2b isa AbstractMCMC.SamplingOutput
+        @test chain2b.iterations == range(26; step=4, length=10_000)
+        @test mean(draw -> draw.params.μ, chain2b.samples) ≈ 0.0 atol=0.1
+        @test mean(draw -> draw.params.σ, chain2b.samples) ≈ 1.0 atol=0.1
 
         # Scalar parameter
         chain3 = sample(
             DensityModel(x -> loglikelihood(Normal(x, 1), data)),
-            StaticMH(Normal(0, 1)), 10_000; param_names=["μ"], chain_type=Chains,
+            StaticMH(Normal(0, 1)), 10_000; param_names=["μ"], chain_type=AbstractMCMC.SamplingOutput,
             progress=false
         )
-        @test chain3 isa Chains
-        @test range(chain3) == 1:10_000
-        @test mean(chain3["μ"]) ≈ 0.0 atol=0.1
+        @test chain3 isa AbstractMCMC.SamplingOutput
+        @test chain3.iterations == 1:10_000
+        @test mean(draw -> draw.params, chain3.samples) ≈ 0.0 atol=0.1
 
         chain3b = sample(
             DensityModel(x -> loglikelihood(Normal(x, 1), data)),
             StaticMH(Normal(0, 1)), 10_000;
-            param_names=["μ"], chain_type=Chains, discard_initial=25, thinning=4,
+            param_names=["μ"], chain_type=AbstractMCMC.SamplingOutput, discard_initial=25, thinning=4,
             progress=false
         )
-        @test chain3b isa Chains
-        @test range(chain3b) == range(26; step=4, length=10_000)
-        @test mean(chain3b["μ"]) ≈ 0.0 atol=0.1
+        @test chain3b isa AbstractMCMC.SamplingOutput
+        @test chain3b.iterations == range(26; step=4, length=10_000)
+        @test mean(draw -> draw.params, chain3b.samples) ≈ 0.0 atol=0.1
+    end
+
+    @testset "SamplingOutput draws" begin
+        spl = StaticMH(Normal())
+        t = AdvancedMH.Transition([1.0, 2.0], -3.0, true)
+        output = AbstractMCMC.bundle_samples([t, t], model, spl, t, AbstractMCMC.SamplingOutput)
+        @test output.samples[1, 1] ==
+              (params=[1.0, 2.0], param_names=[:param_1, :param_2], stats=(lp=-3.0, accepted=true))
+        @test output.samples[1, 1].param_names === output.samples[2, 1].param_names
+        named = AbstractMCMC.bundle_samples([t], model, spl, t, AbstractMCMC.SamplingOutput; param_names=["μ" "σ"])
+        @test named.samples[1, 1].param_names == [:μ, :σ]
+        @test_throws ArgumentError("expected 2 parameter names, got 1") AbstractMCMC.bundle_samples(
+            [t], model, spl, t, AbstractMCMC.SamplingOutput; param_names=[:x],
+        )
+
+        t = AdvancedMH.Transition((μ=1.0, σ=2.0), -3.0, true)
+        output = AbstractMCMC.bundle_samples([t], model, spl, t, AbstractMCMC.SamplingOutput)
+        @test output.samples[1, 1].param_names == [:μ, :σ]
+        @test_throws ArgumentError AbstractMCMC.bundle_samples(
+            [t], model, spl, t, AbstractMCMC.SamplingOutput; param_names=[:σ, :μ],
+        )
     end
 
     @testset "Proposal styles" begin

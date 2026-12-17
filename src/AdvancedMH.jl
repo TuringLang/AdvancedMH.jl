@@ -122,8 +122,35 @@ function AbstractMCMC.bundle_samples(
     return nts
 end
 
-if !isdefined(Base, :get_extension)
-    using Requires
+function sampling_param_names(params, param_names)
+    if ismissing(param_names)
+        return params isa NamedTuple ? Symbol[name for name in keys(params)] :
+               [Symbol(:param_, i) for i = 1:length(params)]
+    end
+    return vec(Symbol[Symbol(n) for n in param_names])
+end
+
+function sampling_draw(t::AbstractTransition, param_names)
+    length(param_names) == length(t.params) ||
+        throw(ArgumentError("expected $(length(t.params)) parameter names, got $(length(param_names))"))
+    if t.params isa NamedTuple && Tuple(param_names) != keys(t.params)
+        throw(ArgumentError("param_names must match the proposal's keys $(keys(t.params)), got $(Tuple(param_names))"))
+    end
+    return (params=t.params, param_names=param_names, stats=(lp=t.lp, AbstractMCMC.getstats(t)...))
+end
+
+function AbstractMCMC.bundle_samples(
+    ts::Vector{<:AbstractTransition},
+    model::DensityModelOrLogDensityModel,
+    sampler::MHSampler,
+    state,
+    chain_type::Type{<:AbstractMCMC.SamplingOutput};
+    param_names=missing,
+    kwargs...
+)
+    names = sampling_param_names(first(ts).params, param_names)
+    draws = map(t -> sampling_draw(t, names), ts)
+    return AbstractMCMC.bundle_samples(draws, model, sampler, state, chain_type; kwargs...)
 end
 
 function __init__()
@@ -131,13 +158,6 @@ function __init__()
     Base.Experimental.register_error_hint(MethodError) do io, exc, arg_types, kwargs
         if exc.f === logdensity_and_gradient && length(arg_types) == 2 && first(arg_types) <: DensityModel && isempty(kwargs)
             print(io, "\\nDid you forget to load ForwardDiff?")
-        end
-    end
-    @static if !isdefined(Base, :get_extension)
-        @require MCMCChains="c7f686f2-ff18-58e9-bc7b-31028e88f75d" include("../ext/AdvancedMHMCMCChainsExt.jl")
-        @require StructArrays="09ab397b-f2b6-538f-b94a-2f83cf4a842a" include("../ext/AdvancedMHStructArraysExt.jl")
-        @require DiffResults = "163ba53b-c6d8-5494-b064-1a9d43ac40c5" begin
-            @require ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210" include("../ext/AdvancedMHForwardDiffExt.jl")
         end
     end
 end

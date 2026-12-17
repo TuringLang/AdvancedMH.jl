@@ -35,10 +35,12 @@ arguments are allowed:
 
 - `initial_params` defines the initial parameterization for your model. If
 none is given, the initial parameters will be drawn from the sampler's proposals.
-- `param_names` is a vector of strings to be assigned to parameters. This is only
-used if `chain_type=Chains`.
+- `param_names` supplies one string or symbol per parameter when using
+`chain_type=AbstractMCMC.SamplingOutput`. Draws share these labels as a symbol vector
+without changing the parameter container. For NamedTuple proposals, names must
+match the existing keys in order.
 - `chain_type` is the type of chain you would like returned to you. Supported
-types are `chain_type=Chains` if `MCMCChains` is imported, or
+types are `chain_type=AbstractMCMC.SamplingOutput` if `AbstractMCMC` is imported, or
 `chain_type=StructArray` if `StructArrays` is imported.
 """
 struct MetropolisHastings{D} <: MHSampler

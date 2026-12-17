@@ -1,12 +1,7 @@
 module AdvancedMHStructArraysExt
 
-if isdefined(Base, :get_extension)
-    using AdvancedMH: AbstractMCMC, AbstractTransition, DensityModelOrLogDensityModel, MHSampler
-    using StructArrays: StructArray
-else
-    using ..AdvancedMH: AbstractMCMC, AbstractTransition, DensityModelOrLogDensityModel, MHSampler
-    using ..StructArrays: StructArray
-end
+using AdvancedMH: AbstractMCMC, AbstractTransition, DensityModelOrLogDensityModel, MHSampler
+using StructArrays: StructArray
 
 # A basic chains constructor that works with the Transition struct we defined.
 function AbstractMCMC.bundle_samples(

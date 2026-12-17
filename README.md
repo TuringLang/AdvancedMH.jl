@@ -19,6 +19,7 @@ First, construct a `DensityModel`, which is a wrapper around the log density fun
 using AdvancedMH
 using Distributions
 using MCMCChains
+using AbstractMCMC
 
 using LinearAlgebra
 
@@ -37,19 +38,19 @@ model = DensityModel(density)
 spl = RWMH(MvNormal(zeros(2), I))
 
 # Sample from the posterior.
-chain = sample(model, spl, 100000; param_names=["μ", "σ"], chain_type=Chains)
+output = sample(model, spl, 100000; param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput)
+chain = Chains(stack(d -> d.params, vec(output.samples); dims=1), first(output.samples).param_names)
 ```
 
 Output:
 
 ```julia
-Object of type Chains, with data of type 100000×3×1 Array{Float64,3}
+Object of type Chains, with data of type 100000×2×1 Array{Float64,3}
 
 Iterations        = 1:100000
 Thinning interval = 1
 Chains            = 1
 Samples per chain = 100000
-internals         = lp
 parameters        = μ, σ
 
 2-element Array{ChainDataFrame,1}
@@ -86,7 +87,7 @@ LogDensityProblems.logdensity(p::LogTargetDensity, θ) = density(θ)  # standard
 LogDensityProblems.dimension(p::LogTargetDensity) = 2
 LogDensityProblems.capabilities(::LogTargetDensity) = LogDensityProblems.LogDensityOrder{0}()
 
-sample(LogTargetDensity(), spl, 100000; param_names=["μ", "σ"], chain_type=Chains)
+sample(LogTargetDensity(), spl, 100000; param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput)
 ```
 
 ## Proposals
@@ -138,13 +139,13 @@ AdvancedMH.jl implements the interface of [AbstractMCMC](https://github.com/Turi
 
 ```julia
 # Sample 4 chains from the posterior serially, without thread or process parallelism.
-chain = sample(model, spl, MCMCSerial(), 100000, 4; param_names=["μ","σ"], chain_type=Chains)
+chain = sample(model, spl, MCMCSerial(), 100000, 4; param_names=["μ","σ"], chain_type=AbstractMCMC.SamplingOutput)
 
 # Sample 4 chains from the posterior using multiple threads.
-chain = sample(model, spl, MCMCThreads(), 100000, 4; param_names=["μ","σ"], chain_type=Chains)
+chain = sample(model, spl, MCMCThreads(), 100000, 4; param_names=["μ","σ"], chain_type=AbstractMCMC.SamplingOutput)
 
 # Sample 4 chains from the posterior using multiple processes.
-chain = sample(model, spl, MCMCDistributed(), 100000, 4; param_names=["μ","σ"], chain_type=Chains)
+chain = sample(model, spl, MCMCDistributed(), 100000, 4; param_names=["μ","σ"], chain_type=AbstractMCMC.SamplingOutput)
 ```
 
 ## Metropolis-adjusted Langevin algorithm (MALA)

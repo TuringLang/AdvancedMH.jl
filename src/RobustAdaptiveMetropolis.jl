@@ -15,7 +15,7 @@ $(FIELDS)
 The following demonstrates how to implement a simple Gaussian model and sample from it using the RAM algorithm.
 
 ```jldoctest ram-gaussian; setup=:(using Random; Random.seed!(1234);)
-julia> using AdvancedMH, Distributions, MCMCChains, LogDensityProblems, LinearAlgebra
+julia> using AdvancedMH, AbstractMCMC, Distributions, LogDensityProblems, LinearAlgebra
 
 julia> # Define a Gaussian with zero mean and some covariance.
        struct Gaussian{A}
@@ -48,10 +48,10 @@ julia> # Sample!
             model,
             RobustAdaptiveMetropolis(),
             num_samples;
-            chain_type=Chains, num_warmup, progress=false, initial_params=zeros(2)
+            chain_type=AbstractMCMC.SamplingOutput, num_warmup, progress=false, initial_params=zeros(2)
         );
 
-julia> isapprox(cov(Array(chain)), model.Σ; rtol = 0.2)
+julia> isapprox(cov(stack(d -> collect(d.params), vec(chain.samples)); dims=2), model.Σ; rtol = 0.2)
 true
 ```
 
@@ -62,10 +62,10 @@ julia> chain = sample(
            model,
            RobustAdaptiveMetropolis(eigenvalue_lower_bound=0.1, eigenvalue_upper_bound=2.0),
            num_samples;
-           chain_type=Chains, num_warmup, progress=false, initial_params=zeros(2)
+           chain_type=AbstractMCMC.SamplingOutput, num_warmup, progress=false, initial_params=zeros(2)
        );
 
-julia> norm(cov(Array(chain)) - [1.0 0.5; 0.5 1.0]) < 0.2
+julia> norm(cov(stack(d -> collect(d.params), vec(chain.samples)); dims=2) - [1.0 0.5; 0.5 1.0]) < 0.2
 true
 ```
 
