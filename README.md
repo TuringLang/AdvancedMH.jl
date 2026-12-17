@@ -62,8 +62,8 @@ For NamedTuple proposals, supplied names must match the existing keys in order.
 Draws share storage with the sampler's retained parameter arrays.
 Treat shared names and parameter arrays as read-only.
 Parameters and statistics have separate namespaces, so parameter names such as `lp`
-remain available. For `Ensemble`, each walker occupies one column and shares the
-same names vector.
+remain available.
+For `Ensemble`, each entry of `chain.samples` is a vector holding one draw per walker.
 
 ### Usage with [`LogDensityProblems.jl`](https://github.com/tpapp/LogDensityProblems.jl)
 

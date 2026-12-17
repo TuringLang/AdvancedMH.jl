@@ -22,8 +22,8 @@
                            param_names = ["s", "m"], chain_type = AbstractMCMC.SamplingOutput, progress=false)
             @test chain isa AbstractMCMC.SamplingOutput
             @test chain.iterations == 1:1_000
-            @test mean(map(draw -> draw.params[1], chain.samples)) ≈ 49 / 24 atol = 0.1
-            @test mean(map(draw -> draw.params[2], chain.samples)) ≈ 7 / 6 atol = 0.1
+            @test mean(draw -> draw.params[1], Iterators.flatten(chain.samples)) ≈ 49 / 24 atol = 0.1
+            @test mean(draw -> draw.params[2], Iterators.flatten(chain.samples)) ≈ 7 / 6 atol = 0.1
 
             chain2 = sample(
                 model,
@@ -37,8 +37,8 @@
             )
             @test chain2 isa AbstractMCMC.SamplingOutput
             @test chain2.iterations == range(26; step=4, length=1_000)
-            @test mean(map(draw -> draw.params[1], chain2.samples)) ≈ 49 / 24 atol = 0.1
-            @test mean(map(draw -> draw.params[2], chain2.samples)) ≈ 7 / 6 atol = 0.1
+            @test mean(draw -> draw.params[1], Iterators.flatten(chain2.samples)) ≈ 49 / 24 atol = 0.1
+            @test mean(draw -> draw.params[2], Iterators.flatten(chain2.samples)) ≈ 7 / 6 atol = 0.1
         end
 
         @testset "transformed space" begin
@@ -63,8 +63,21 @@
                            param_names = ["logs", "m"], chain_type = AbstractMCMC.SamplingOutput, progress=false)
             @test chain isa AbstractMCMC.SamplingOutput
             @test chain.iterations == 1:1_000
-            @test mean(exp, map(draw -> draw.params[1], chain.samples)) ≈ 49 / 24 atol = 0.1
-            @test mean(map(draw -> draw.params[2], chain.samples)) ≈ 7 / 6 atol = 0.1
+            @test mean(draw -> exp(draw.params[1]), Iterators.flatten(chain.samples)) ≈ 49 / 24 atol = 0.1
+            @test mean(draw -> draw.params[2], Iterators.flatten(chain.samples)) ≈ 7 / 6 atol = 0.1
         end
+    end
+
+    @testset "resume" begin
+        model = DensityModel(x -> -sum(abs2, x) / 2)
+        sampler = Ensemble(4, StretchProposal(MvNormal(zeros(2), I)))
+        output = sample(model, sampler, MCMCSerial(), 5, 2;
+                        chain_type=AbstractMCMC.SamplingOutput, save_state=true, progress=false)
+        @test size(output.samples) == (5, 2)
+        @test all(output.sampler_states[c][w].params === output.samples[end, c][w].params
+                  for c = 1:2, w = 1:4)
+        resumed = sample(model, sampler, MCMCSerial(), 5, 2; initial_state=output.sampler_states,
+                         chain_type=AbstractMCMC.SamplingOutput, progress=false)
+        @test size(resumed.samples) == (5, 2)
     end
 end

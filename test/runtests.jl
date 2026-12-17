@@ -245,12 +245,23 @@ include("util.jl")
             AbstractMCMC.SamplingOutput;
             param_names=[:x],
         )
-        @test map(draw -> only(draw.params), output.samples) == [1.0 2.0; 2.0 1.0]
-        @test map(draw -> draw.stats.lp, output.samples) == [-1.0 -2.0; -2.0 -1.0]
-        @test map(draw -> draw.stats.accepted, output.samples) == [true false; false true]
-        @test output.samples[1, 1].params === walkers[1].params
-        @test output.samples[1, 1].param_names == [:x]
-        @test all(draw -> draw.param_names === output.samples[1, 1].param_names, output.samples)
+        @test size(output.samples) == (2, 1)
+        @test map(
+            walkers -> map(draw -> only(draw.params), walkers),
+            vec(output.samples),
+        ) == [[1.0, 2.0], [2.0, 1.0]]
+        @test map(walkers -> map(draw -> draw.stats.lp, walkers), vec(output.samples)) ==
+              [[-1.0, -2.0], [-2.0, -1.0]]
+        @test map(
+            walkers -> map(draw -> draw.stats.accepted, walkers),
+            vec(output.samples),
+        ) == [[true, false], [false, true]]
+        @test output.samples[1, 1][1].params === walkers[1].params
+        @test output.samples[1, 1][1].param_names == [:x]
+        @test all(
+            draw -> draw.param_names === output.samples[1, 1][1].param_names,
+            Iterators.flatten(output.samples),
+        )
         default = AbstractMCMC.bundle_samples(
             [walkers, reverse(walkers)],
             model,
@@ -258,7 +269,7 @@ include("util.jl")
             walkers,
             AbstractMCMC.SamplingOutput,
         )
-        @test default.samples[1, 1].param_names == [:param_1]
+        @test default.samples[1, 1][1].param_names == [:param_1]
         @test_throws ArgumentError("expected 1 parameter names, got 2") AbstractMCMC.bundle_samples(
             [walkers],
             model,
