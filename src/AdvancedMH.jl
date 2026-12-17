@@ -122,14 +122,21 @@ function AbstractMCMC.bundle_samples(
     return nts
 end
 
-function sampling_draw(t::AbstractTransition, param_names)
-    names = if ismissing(param_names)
-        t.params isa NamedTuple ? keys(t.params) : ntuple(i -> Symbol(:param_, i), length(t.params))
-    else
-        Tuple(Symbol.(param_names))
+function sampling_param_names(params, param_names)
+    if ismissing(param_names)
+        return params isa NamedTuple ? Symbol[name for name in keys(params)] :
+               [Symbol(:param_, i) for i = 1:length(params)]
     end
-    params = NamedTuple{names}(Tuple(t.params))
-    return (params=params, stats=(lp=t.lp, AbstractMCMC.getstats(t)...))
+    return vec(Symbol[Symbol(n) for n in param_names])
+end
+
+function sampling_draw(t::AbstractTransition, param_names)
+    length(param_names) == length(t.params) ||
+        throw(ArgumentError("expected $(length(t.params)) parameter names, got $(length(param_names))"))
+    if t.params isa NamedTuple && Tuple(param_names) != keys(t.params)
+        throw(ArgumentError("param_names must match the proposal's keys $(keys(t.params)), got $(Tuple(param_names))"))
+    end
+    return (params=t.params, param_names=param_names, stats=(lp=t.lp, AbstractMCMC.getstats(t)...))
 end
 
 function AbstractMCMC.bundle_samples(
@@ -141,7 +148,8 @@ function AbstractMCMC.bundle_samples(
     param_names=missing,
     kwargs...
 )
-    draws = map(t -> sampling_draw(t, param_names), ts)
+    names = sampling_param_names(first(ts).params, param_names)
+    draws = map(t -> sampling_draw(t, names), ts)
     return AbstractMCMC.bundle_samples(draws, model, sampler, state, chain_type; kwargs...)
 end
 

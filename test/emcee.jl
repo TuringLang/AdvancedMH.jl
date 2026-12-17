@@ -22,8 +22,8 @@
                            param_names = ["s", "m"], chain_type = AbstractMCMC.SamplingOutput, progress=false)
             @test chain isa AbstractMCMC.SamplingOutput
             @test chain.iterations == 1:1_000
-            @test mean(map(draw -> draw.params.s, chain.samples)) ≈ 49/24 atol=0.1
-            @test mean(map(draw -> draw.params.m, chain.samples)) ≈ 7/6 atol=0.1
+            @test mean(map(draw -> draw.params[1], chain.samples)) ≈ 49 / 24 atol = 0.1
+            @test mean(map(draw -> draw.params[2], chain.samples)) ≈ 7 / 6 atol = 0.1
 
             chain2 = sample(
                 model,
@@ -37,8 +37,8 @@
             )
             @test chain2 isa AbstractMCMC.SamplingOutput
             @test chain2.iterations == range(26; step=4, length=1_000)
-            @test mean(map(draw -> draw.params.s, chain2.samples)) ≈ 49/24 atol=0.1
-            @test mean(map(draw -> draw.params.m, chain2.samples)) ≈ 7/6 atol=0.1
+            @test mean(map(draw -> draw.params[1], chain2.samples)) ≈ 49 / 24 atol = 0.1
+            @test mean(map(draw -> draw.params[2], chain2.samples)) ≈ 7 / 6 atol = 0.1
         end
 
         @testset "transformed space" begin
@@ -63,8 +63,8 @@
                            param_names = ["logs", "m"], chain_type = AbstractMCMC.SamplingOutput, progress=false)
             @test chain isa AbstractMCMC.SamplingOutput
             @test chain.iterations == 1:1_000
-            @test mean(exp, map(draw -> draw.params.logs, chain.samples)) ≈ 49/24 atol=0.1
-            @test mean(map(draw -> draw.params.m, chain.samples)) ≈ 7/6 atol=0.1
+            @test mean(exp, map(draw -> draw.params[1], chain.samples)) ≈ 49 / 24 atol = 0.1
+            @test mean(map(draw -> draw.params[2], chain.samples)) ≈ 7 / 6 atol = 0.1
         end
     end
 end

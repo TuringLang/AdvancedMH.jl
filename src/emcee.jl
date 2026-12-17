@@ -12,7 +12,8 @@ function AbstractMCMC.bundle_samples(
     param_names=missing,
     kwargs...
 )
-    draws = [sampling_draw(ts[i][j], param_names) for i in eachindex(ts), j in 1:sampler.n_walkers]
+    names = sampling_param_names(first(first(ts)).params, param_names)
+    draws = [sampling_draw(ts[i][j], names) for i in eachindex(ts), j = 1:sampler.n_walkers]
     return AbstractMCMC.bundle_samples(draws, model, sampler, state, chain_type; kwargs...)
 end
 

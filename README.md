@@ -40,17 +40,30 @@ spl = RWMH(MvNormal(zeros(2), I))
 chain = sample(model, spl, 100000; param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput)
 ```
 
-Each entry of `chain.samples` contains named parameters and sampler statistics:
+Each entry of `chain.samples` contains parameter values, their names, and sampler statistics:
 
 ```julia
-chain.samples[1, 1].params.μ
+d = chain.samples[1, 1]
+d.params[findfirst(==(:μ), d.param_names)]
 chain.samples[1, 1].stats.lp
 chain.samples[1, 1].stats.accepted
 chain.iterations
 ```
 
+When migrating from MCMCChains, replace access such as `chain[:μ]` with the
+per-draw lookup above, or use
+`Dict(zip(d.param_names, d.params))`. Each draw preserves the sampler's parameter
+container: vectors stay vectors, scalars stay scalars, and NamedTuples retain their
+fields, including nested values. `param_names` is a `Vector{Symbol}` shared by all
+draws in each chain. Defaults are `:param_1`, `:param_2`, … (one name for a scalar),
+or the keys of a NamedTuple. The `param_names` keyword overrides these positional
+labels without changing `params`; its length must match the number of parameters.
+For NamedTuple proposals, supplied names must match the existing keys in order.
+Draws share storage with the sampler's retained parameter arrays.
+Treat shared names and parameter arrays as read-only.
 Parameters and statistics have separate namespaces, so parameter names such as `lp`
-remain available. For `Ensemble`, each walker occupies one column.
+remain available. For `Ensemble`, each walker occupies one column and shares the
+same names vector.
 
 ### Usage with [`LogDensityProblems.jl`](https://github.com/tpapp/LogDensityProblems.jl)
 
