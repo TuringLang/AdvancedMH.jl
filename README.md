@@ -18,6 +18,7 @@ First, construct a `DensityModel`, which is a wrapper around the log density fun
 # Import the package.
 using AdvancedMH
 using Distributions
+using MCMCChains
 using AbstractMCMC
 
 using LinearAlgebra
@@ -37,33 +38,40 @@ model = DensityModel(density)
 spl = RWMH(MvNormal(zeros(2), I))
 
 # Sample from the posterior.
-chain = sample(model, spl, 100000; param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput)
+output = sample(model, spl, 100000; param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput)
+chain = Chains(stack(d -> d.params, vec(output.samples); dims=1), first(output.samples).param_names)
 ```
 
-Each entry of `chain.samples` contains parameter values, their names, and sampler statistics:
+Output:
 
 ```julia
-d = chain.samples[1, 1]
-d.params[findfirst(==(:μ), d.param_names)]
-chain.samples[1, 1].stats.lp
-chain.samples[1, 1].stats.accepted
-chain.iterations
-```
+Object of type Chains, with data of type 100000×2×1 Array{Float64,3}
 
-When migrating from MCMCChains, replace access such as `chain[:μ]` with the
-per-draw lookup above, or use
-`Dict(zip(d.param_names, d.params))`. Each draw preserves the sampler's parameter
-container: vectors stay vectors, scalars stay scalars, and NamedTuples retain their
-fields, including nested values. `param_names` is a `Vector{Symbol}` shared by all
-draws in each chain. Defaults are `:param_1`, `:param_2`, … (one name for a scalar),
-or the keys of a NamedTuple. The `param_names` keyword overrides these positional
-labels without changing `params`; its length must match the number of parameters.
-For NamedTuple proposals, supplied names must match the existing keys in order.
-Draws share storage with the sampler's retained parameter arrays.
-Treat shared names and parameter arrays as read-only.
-Parameters and statistics have separate namespaces, so parameter names such as `lp`
-remain available.
-For `Ensemble`, each entry of `chain.samples` is a vector holding one draw per walker.
+Iterations        = 1:100000
+Thinning interval = 1
+Chains            = 1
+Samples per chain = 100000
+parameters        = μ, σ
+
+2-element Array{ChainDataFrame,1}
+
+Summary Statistics
+
+│ Row │ parameters │ mean     │ std      │ naive_se    │ mcse       │ ess     │ r_hat   │
+│     │ Symbol     │ Float64  │ Float64  │ Float64     │ Float64    │ Any     │ Any     │
+├─────┼────────────┼──────────┼──────────┼─────────────┼────────────┼─────────┼─────────┤
+│ 1   │ μ          │ 0.156152 │ 0.19963  │ 0.000631285 │ 0.00323033 │ 3911.73 │ 1.00009 │
+│ 2   │ σ          │ 1.07493  │ 0.150111 │ 0.000474693 │ 0.00240317 │ 3707.73 │ 1.00027 │
+
+Quantiles
+
+│ Row │ parameters │ 2.5%     │ 25.0%     │ 50.0%    │ 75.0%    │ 97.5%    │
+│     │ Symbol     │ Float64  │ Float64   │ Float64  │ Float64  │ Float64  │
+├─────┼────────────┼──────────┼───────────┼──────────┼──────────┼──────────┤
+│ 1   │ μ          │ -0.23361 │ 0.0297006 │ 0.159139 │ 0.283493 │ 0.558694 │
+│ 2   │ σ          │ 0.828288 │ 0.972682  │ 1.05804  │ 1.16155  │ 1.41349  │
+
+```
 
 ### Usage with [`LogDensityProblems.jl`](https://github.com/tpapp/LogDensityProblems.jl)
 
@@ -151,6 +159,7 @@ takes the gradient computed at the current sample. It is required to specify an 
 # Import the package.
 using AdvancedMH
 using Distributions
+using MCMCChains
 using ForwardDiff
 using StructArrays
 
