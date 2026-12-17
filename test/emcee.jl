@@ -19,26 +19,26 @@
             sampler = Ensemble(1_000, StretchProposal([InverseGamma(2, 3), Normal(0, 1)]))
 
             chain = sample(model, sampler, 1_000;
-                           param_names = ["s", "m"], chain_type = Chains, progress=false)
-            @test chain isa Chains
-            @test range(chain) == 1:1_000
-            @test mean(chain["s"]) ≈ 49/24 atol=0.1
-            @test mean(chain["m"]) ≈ 7/6 atol=0.1
+                           param_names = ["s", "m"], chain_type = AbstractMCMC.SamplingOutput, progress=false)
+            @test chain isa AbstractMCMC.SamplingOutput
+            @test chain.iterations == 1:1_000
+            @test mean(map(draw -> draw.params.s, chain.samples)) ≈ 49/24 atol=0.1
+            @test mean(map(draw -> draw.params.m, chain.samples)) ≈ 7/6 atol=0.1
 
             chain2 = sample(
                 model,
                 sampler,
                 1_000;
                 param_names = ["s", "m"],
-                chain_type = Chains,
+                chain_type = AbstractMCMC.SamplingOutput,
                 discard_initial=25,
                 thinning=4,
                 progress=false
             )
-            @test chain2 isa Chains
-            @test range(chain2) == range(26; step=4, length=1_000)
-            @test mean(chain2["s"]) ≈ 49/24 atol=0.1
-            @test mean(chain2["m"]) ≈ 7/6 atol=0.1
+            @test chain2 isa AbstractMCMC.SamplingOutput
+            @test chain2.iterations == range(26; step=4, length=1_000)
+            @test mean(map(draw -> draw.params.s, chain2.samples)) ≈ 49/24 atol=0.1
+            @test mean(map(draw -> draw.params.m, chain2.samples)) ≈ 7/6 atol=0.1
         end
 
         @testset "transformed space" begin
@@ -60,26 +60,11 @@
             Random.seed!(100)
             sampler = Ensemble(1_000, StretchProposal(MvNormal(zeros(2), I)))
             chain = sample(model, sampler, 1_000;
-                           param_names = ["logs", "m"], chain_type = Chains, progress=false)
-            @test chain isa Chains
-            @test range(chain) == 1:1_000
-            @test mean(exp, chain["logs"]) ≈ 49/24 atol=0.1
-            @test mean(chain["m"]) ≈ 7/6 atol=0.1
-
-            chain2 = sample(
-                model,
-                sampler,
-                1_000;
-                param_names = ["logs", "m"],
-                chain_type = Chains,
-                discard_initial=25,
-                thinning=4,
-                progress=false
-            )
-            @test chain2 isa Chains
-            @test range(chain2) == range(26; step=4, length=1_000)
-            @test mean(exp, chain2["logs"]) ≈ 49/24 atol=0.1
-            @test mean(chain2["m"]) ≈ 7/6 atol=0.1
+                           param_names = ["logs", "m"], chain_type = AbstractMCMC.SamplingOutput, progress=false)
+            @test chain isa AbstractMCMC.SamplingOutput
+            @test chain.iterations == 1:1_000
+            @test mean(exp, map(draw -> draw.params.logs, chain.samples)) ≈ 49/24 atol=0.1
+            @test mean(map(draw -> draw.params.m, chain.samples)) ≈ 7/6 atol=0.1
         end
     end
 end

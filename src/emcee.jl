@@ -3,6 +3,19 @@ struct Ensemble{D} <: MHSampler
     proposal::D
 end
 
+function AbstractMCMC.bundle_samples(
+    ts::Vector{<:Vector{<:AbstractTransition}},
+    model::DensityModelOrLogDensityModel,
+    sampler::Ensemble,
+    state,
+    chain_type::Type{<:AbstractMCMC.SamplingOutput};
+    param_names=missing,
+    kwargs...
+)
+    draws = [sampling_draw(ts[i][j], param_names) for i in eachindex(ts), j in 1:sampler.n_walkers]
+    return AbstractMCMC.bundle_samples(draws, model, sampler, state, chain_type; kwargs...)
+end
+
 function transition(sampler::Ensemble, model::DensityModelOrLogDensityModel, params, accepted)
     return [Transition(model, x, accepted) for x in params]
 end

@@ -18,7 +18,7 @@ First, construct a `DensityModel`, which is a wrapper around the log density fun
 # Import the package.
 using AdvancedMH
 using Distributions
-using MCMCChains
+using AbstractMCMC
 
 using LinearAlgebra
 
@@ -37,40 +37,20 @@ model = DensityModel(density)
 spl = RWMH(MvNormal(zeros(2), I))
 
 # Sample from the posterior.
-chain = sample(model, spl, 100000; param_names=["μ", "σ"], chain_type=Chains)
+chain = sample(model, spl, 100000; param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput)
 ```
 
-Output:
+Each entry of `chain.samples` contains named parameters and sampler statistics:
 
 ```julia
-Object of type Chains, with data of type 100000×3×1 Array{Float64,3}
-
-Iterations        = 1:100000
-Thinning interval = 1
-Chains            = 1
-Samples per chain = 100000
-internals         = lp
-parameters        = μ, σ
-
-2-element Array{ChainDataFrame,1}
-
-Summary Statistics
-
-│ Row │ parameters │ mean     │ std      │ naive_se    │ mcse       │ ess     │ r_hat   │
-│     │ Symbol     │ Float64  │ Float64  │ Float64     │ Float64    │ Any     │ Any     │
-├─────┼────────────┼──────────┼──────────┼─────────────┼────────────┼─────────┼─────────┤
-│ 1   │ μ          │ 0.156152 │ 0.19963  │ 0.000631285 │ 0.00323033 │ 3911.73 │ 1.00009 │
-│ 2   │ σ          │ 1.07493  │ 0.150111 │ 0.000474693 │ 0.00240317 │ 3707.73 │ 1.00027 │
-
-Quantiles
-
-│ Row │ parameters │ 2.5%     │ 25.0%     │ 50.0%    │ 75.0%    │ 97.5%    │
-│     │ Symbol     │ Float64  │ Float64   │ Float64  │ Float64  │ Float64  │
-├─────┼────────────┼──────────┼───────────┼──────────┼──────────┼──────────┤
-│ 1   │ μ          │ -0.23361 │ 0.0297006 │ 0.159139 │ 0.283493 │ 0.558694 │
-│ 2   │ σ          │ 0.828288 │ 0.972682  │ 1.05804  │ 1.16155  │ 1.41349  │
-
+chain.samples[1, 1].params.μ
+chain.samples[1, 1].stats.lp
+chain.samples[1, 1].stats.accepted
+chain.iterations
 ```
+
+Parameters and statistics have separate namespaces, so parameter names such as `lp`
+remain available. For `Ensemble`, each walker occupies one column.
 
 ### Usage with [`LogDensityProblems.jl`](https://github.com/tpapp/LogDensityProblems.jl)
 
@@ -86,7 +66,7 @@ LogDensityProblems.logdensity(p::LogTargetDensity, θ) = density(θ)  # standard
 LogDensityProblems.dimension(p::LogTargetDensity) = 2
 LogDensityProblems.capabilities(::LogTargetDensity) = LogDensityProblems.LogDensityOrder{0}()
 
-sample(LogTargetDensity(), spl, 100000; param_names=["μ", "σ"], chain_type=Chains)
+sample(LogTargetDensity(), spl, 100000; param_names=["μ", "σ"], chain_type=AbstractMCMC.SamplingOutput)
 ```
 
 ## Proposals
@@ -138,13 +118,13 @@ AdvancedMH.jl implements the interface of [AbstractMCMC](https://github.com/Turi
 
 ```julia
 # Sample 4 chains from the posterior serially, without thread or process parallelism.
-chain = sample(model, spl, MCMCSerial(), 100000, 4; param_names=["μ","σ"], chain_type=Chains)
+chain = sample(model, spl, MCMCSerial(), 100000, 4; param_names=["μ","σ"], chain_type=AbstractMCMC.SamplingOutput)
 
 # Sample 4 chains from the posterior using multiple threads.
-chain = sample(model, spl, MCMCThreads(), 100000, 4; param_names=["μ","σ"], chain_type=Chains)
+chain = sample(model, spl, MCMCThreads(), 100000, 4; param_names=["μ","σ"], chain_type=AbstractMCMC.SamplingOutput)
 
 # Sample 4 chains from the posterior using multiple processes.
-chain = sample(model, spl, MCMCDistributed(), 100000, 4; param_names=["μ","σ"], chain_type=Chains)
+chain = sample(model, spl, MCMCDistributed(), 100000, 4; param_names=["μ","σ"], chain_type=AbstractMCMC.SamplingOutput)
 ```
 
 ## Metropolis-adjusted Langevin algorithm (MALA)
@@ -158,7 +138,6 @@ takes the gradient computed at the current sample. It is required to specify an 
 # Import the package.
 using AdvancedMH
 using Distributions
-using MCMCChains
 using ForwardDiff
 using StructArrays
 
