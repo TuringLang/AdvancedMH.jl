@@ -51,7 +51,7 @@ julia> # Sample!
             chain_type=AbstractMCMC.SamplingOutput, num_warmup, progress=false, initial_params=zeros(2)
         );
 
-julia> isapprox(cov(stack(d -> collect(d.params), vec(chain.samples)); dims=2), model.Σ; rtol = 0.2)
+julia> isapprox(cov(stack(d -> d.params.values, vec(chain.samples)); dims=2), model.Σ; rtol = 0.2)
 true
 ```
 
@@ -65,7 +65,7 @@ julia> chain = sample(
            chain_type=AbstractMCMC.SamplingOutput, num_warmup, progress=false, initial_params=zeros(2)
        );
 
-julia> norm(cov(stack(d -> collect(d.params), vec(chain.samples)); dims=2) - [1.0 0.5; 0.5 1.0]) < 0.2
+julia> norm(cov(stack(d -> d.params.values, vec(chain.samples)); dims=2) - [1.0 0.5; 0.5 1.0]) < 0.2
 true
 ```
 

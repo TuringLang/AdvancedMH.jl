@@ -13,7 +13,7 @@ function AbstractMCMC.bundle_samples(
     kwargs...
 )
     names = sampling_param_names(first(first(ts)).params, param_names)
-    draws = [[sampling_draw(t, names) for t in walkers] for walkers in ts]
+    draws = map(t -> sampling_draw(t, names, first(first(ts)).params), stack(ts; dims=1))
     return AbstractMCMC.bundle_samples(draws, model, sampler, state, chain_type; kwargs...)
 end
 

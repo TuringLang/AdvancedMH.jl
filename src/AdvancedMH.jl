@@ -123,20 +123,39 @@ function AbstractMCMC.bundle_samples(
 end
 
 function sampling_param_names(params, param_names)
-    if ismissing(param_names)
-        return params isa NamedTuple ? Symbol[name for name in keys(params)] :
-               [Symbol(:param_, i) for i = 1:length(params)]
-    end
+    ismissing(param_names) && return [Symbol(:param_, i) for i = 1:length(params)]
     return vec(Symbol[Symbol(n) for n in param_names])
 end
 
-function sampling_draw(t::AbstractTransition, param_names)
-    length(param_names) == length(t.params) ||
-        throw(ArgumentError("expected $(length(t.params)) parameter names, got $(length(param_names))"))
-    if t.params isa NamedTuple && Tuple(param_names) != keys(t.params)
-        throw(ArgumentError("param_names must match the proposal's keys $(keys(t.params)), got $(Tuple(param_names))"))
+function sampling_param_names(params::NamedTuple, param_names)
+    if !ismissing(param_names) && Tuple(Symbol(n) for n in param_names) != keys(params)
+        throw(ArgumentError("param_names must match the proposal's keys $(keys(params)), got $(Tuple(param_names))"))
     end
-    return (params=t.params, param_names=param_names, stats=(lp=t.lp, AbstractMCMC.getstats(t)...))
+    return mapreduce(vcat, keys(params), values(params)) do k, v
+        v isa Union{Real,AbstractArray{<:Real}} || throw(ArgumentError("parameter $k must be a real or real array, got $(typeof(v))"))
+        v isa AbstractArray ? [Symbol(k, "[", i, "]") for i = 1:length(v)] : [k]
+    end
+end
+
+flat_values(params::Real) = [params]
+flat_values(params::AbstractArray{<:Real}) = vec(params)
+flat_values(params::NamedTuple) = mapreduce(flat_values, vcat, values(params))
+
+# Not 1: a scalar is named `k`, a one-element array `k[1]`.
+entry_length(::Real) = -1
+entry_length(v::AbstractArray{<:Real}) = length(v)
+entry_length(v) = throw(ArgumentError("parameters must be reals or real arrays, got $(typeof(v))"))
+
+entry_lengths(params::NamedTuple) = map(entry_length, params)
+entry_lengths(params) = nothing
+
+function sampling_draw(t::AbstractTransition, names, first_params)
+    entry_lengths(t.params) == entry_lengths(first_params) || throw(ArgumentError("parameter layout differs from the first draw's"))
+    values = flat_values(t.params)
+    length(names) == length(values) ||
+        throw(ArgumentError("expected $(length(values)) parameter names, got $(length(names))"))
+    stats = (lp=t.lp, AbstractMCMC.getstats(t)...)
+    return AbstractMCMC.ParamsWithStats((values=values, names=names), stats)
 end
 
 function AbstractMCMC.bundle_samples(
@@ -149,7 +168,7 @@ function AbstractMCMC.bundle_samples(
     kwargs...
 )
     names = sampling_param_names(first(ts).params, param_names)
-    draws = map(t -> sampling_draw(t, names), ts)
+    draws = map(t -> sampling_draw(t, names, first(ts).params), ts)
     return AbstractMCMC.bundle_samples(draws, model, sampler, state, chain_type; kwargs...)
 end
 
