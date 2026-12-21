@@ -520,7 +520,6 @@
 using AdvancedMH
 using Distributions
 using MCMCChains
-using AbstractMCMC
 
 using LinearAlgebra
 
@@ -539,33 +538,16 @@ model = DensityModel(density)
 spl = RWMH(MvNormal(zeros(2), I))
 
 # Sample from the posterior.
-output = sample(model, spl, 100000; param_names=[&quot;μ&quot;, &quot;σ&quot;], chain_type=AbstractMCMC.SamplingOutput)
-chain = Chains(stack(d -&gt; d.params, vec(output.samples); dims=1), first(output.samples).param_names)</code></pre><p>Output:</p><pre><code class="language-julia hljs">Object of type Chains, with data of type 100000×2×1 Array{Float64,3}
+chain = sample(model, spl, 100000; param_names=[&quot;μ&quot;, &quot;σ&quot;], chain_type=Chains2)
+summarystats(chain)</code></pre><p>Output:</p><pre><code class="nohighlight hljs">Summary Statistics
 
-Iterations        = 1:100000
-Thinning interval = 1
-Chains            = 1
-Samples per chain = 100000
-parameters        = μ, σ
+  parameters      mean       std      mcse    ess_bulk    ess_tail      rhat   ⋯
+      Symbol   Float64   Float64   Float64     Float64     Float64   Float64   ⋯
 
-2-element Array{ChainDataFrame,1}
+           μ   -0.2945    0.2045    0.0035   3438.8241   3880.9055    1.0001   ⋯
+           σ    1.1311    0.1571    0.0028   3274.2163   3749.3202    1.0006   ⋯
 
-Summary Statistics
-
-│ Row │ parameters │ mean     │ std      │ naive_se    │ mcse       │ ess     │ r_hat   │
-│     │ Symbol     │ Float64  │ Float64  │ Float64     │ Float64    │ Any     │ Any     │
-├─────┼────────────┼──────────┼──────────┼─────────────┼────────────┼─────────┼─────────┤
-│ 1   │ μ          │ 0.156152 │ 0.19963  │ 0.000631285 │ 0.00323033 │ 3911.73 │ 1.00009 │
-│ 2   │ σ          │ 1.07493  │ 0.150111 │ 0.000474693 │ 0.00240317 │ 3707.73 │ 1.00027 │
-
-Quantiles
-
-│ Row │ parameters │ 2.5%     │ 25.0%     │ 50.0%    │ 75.0%    │ 97.5%    │
-│     │ Symbol     │ Float64  │ Float64   │ Float64  │ Float64  │ Float64  │
-├─────┼────────────┼──────────┼───────────┼──────────┼──────────┼──────────┤
-│ 1   │ μ          │ -0.23361 │ 0.0297006 │ 0.159139 │ 0.283493 │ 0.558694 │
-│ 2   │ σ          │ 0.828288 │ 0.972682  │ 1.05804  │ 1.16155  │ 1.41349  │
-</code></pre><h3 id="Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)"><a class="docs-heading-anchor" href="#Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)">Usage with <a href="https://github.com/tpapp/LogDensityProblems.jl"><code>LogDensityProblems.jl</code></a></a><a id="Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)-1"></a><a class="docs-heading-anchor-permalink" href="#Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)" title="Permalink"></a></h3><p>Alternatively, you can define your model with the <a href="https://github.com/tpapp/LogDensityProblems.jl"><code>LogDensityProblems.jl</code></a> interface:</p><pre><code class="language-julia hljs">using LogDensityProblems
+                                                                1 column omitted</code></pre><h3 id="Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)"><a class="docs-heading-anchor" href="#Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)">Usage with <a href="https://github.com/tpapp/LogDensityProblems.jl"><code>LogDensityProblems.jl</code></a></a><a id="Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)-1"></a><a class="docs-heading-anchor-permalink" href="#Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)" title="Permalink"></a></h3><p>Alternatively, you can define your model with the <a href="https://github.com/tpapp/LogDensityProblems.jl"><code>LogDensityProblems.jl</code></a> interface:</p><pre><code class="language-julia hljs">using LogDensityProblems
 
 # Use a struct instead of `typeof(density)` for sake of readability.
 struct LogTargetDensity end
@@ -574,7 +556,7 @@ LogDensityProblems.logdensity(p::LogTargetDensity, θ) = density(θ)  # standard
 LogDensityProblems.dimension(p::LogTargetDensity) = 2
 LogDensityProblems.capabilities(::LogTargetDensity) = LogDensityProblems.LogDensityOrder{0}()
 
-sample(LogTargetDensity(), spl, 100000; param_names=[&quot;μ&quot;, &quot;σ&quot;], chain_type=AbstractMCMC.SamplingOutput)</code></pre><h2 id="Proposals"><a class="docs-heading-anchor" href="#Proposals">Proposals</a><a id="Proposals-1"></a><a class="docs-heading-anchor-permalink" href="#Proposals" title="Permalink"></a></h2><p>AdvancedMH offers various methods of defining your inference problem. Behind the scenes, a <code>MetropolisHastings</code> sampler simply holds some set of <code>Proposal</code> structs. AdvancedMH will return posterior samples in the &quot;shape&quot; of the proposal provided – currently supported methods are <code>Array{Proposal}</code>, <code>Proposal</code>, and <code>NamedTuple{Proposal}</code>. For example, proposals can be created as:</p><pre><code class="language-julia hljs"># Provide a univariate proposal.
+sample(LogTargetDensity(), spl, 100000; param_names=[&quot;μ&quot;, &quot;σ&quot;], chain_type=Chains2)</code></pre><h2 id="Proposals"><a class="docs-heading-anchor" href="#Proposals">Proposals</a><a id="Proposals-1"></a><a class="docs-heading-anchor-permalink" href="#Proposals" title="Permalink"></a></h2><p>AdvancedMH offers various methods of defining your inference problem. Behind the scenes, a <code>MetropolisHastings</code> sampler simply holds some set of <code>Proposal</code> structs. AdvancedMH will return posterior samples in the &quot;shape&quot; of the proposal provided – currently supported methods are <code>Array{Proposal}</code>, <code>Proposal</code>, and <code>NamedTuple{Proposal}</code>. For example, proposals can be created as:</p><pre><code class="language-julia hljs"># Provide a univariate proposal.
 m1 = DensityModel(x -&gt; logpdf(Normal(x,1), 1.0))
 p1 = StaticProposal(Normal(0,1))
 c1 = sample(m1, MetropolisHastings(p1), 100; chain_type=Vector{NamedTuple})
@@ -594,13 +576,13 @@ m4 = DensityModel(x -&gt; logpdf(Normal(x,1), 1.0))
 p4 = StaticProposal((x=1.0) -&gt; Normal(x, 1))
 c4 = sample(m4, MetropolisHastings(p4), 100; chain_type=Vector{NamedTuple})</code></pre><h2 id="Static-vs.-Random-Walk"><a class="docs-heading-anchor" href="#Static-vs.-Random-Walk">Static vs. Random Walk</a><a id="Static-vs.-Random-Walk-1"></a><a class="docs-heading-anchor-permalink" href="#Static-vs.-Random-Walk" title="Permalink"></a></h2><p>Currently there are only two methods of inference available. Static MH simply draws from the prior, with no conditioning on the previous sample. Random walk will add the proposal to the previously observed value. If you are constructing a <code>Proposal</code> by hand, you can determine whether the proposal is a <code>StaticProposal</code> or a <code>RandomWalkProposal</code> using</p><pre><code class="language-julia hljs">static_prop = StaticProposal(Normal(0,1))
 rw_prop = RandomWalkProposal(Normal(0,1))</code></pre><p>Different methods are easily composeable. One parameter can be static and another can be a random walk, each of which may be drawn from separate distributions.</p><h2 id="Multiple-chains"><a class="docs-heading-anchor" href="#Multiple-chains">Multiple chains</a><a id="Multiple-chains-1"></a><a class="docs-heading-anchor-permalink" href="#Multiple-chains" title="Permalink"></a></h2><p>AdvancedMH.jl implements the interface of <a href="https://github.com/TuringLang/AbstractMCMC.jl/">AbstractMCMC</a> which means sampling of multiple chains is supported for free:</p><pre><code class="language-julia hljs"># Sample 4 chains from the posterior serially, without thread or process parallelism.
-chain = sample(model, spl, MCMCSerial(), 100000, 4; param_names=[&quot;μ&quot;,&quot;σ&quot;], chain_type=AbstractMCMC.SamplingOutput)
+chain = sample(model, spl, MCMCSerial(), 100000, 4; param_names=[&quot;μ&quot;,&quot;σ&quot;], chain_type=Chains2)
 
 # Sample 4 chains from the posterior using multiple threads.
-chain = sample(model, spl, MCMCThreads(), 100000, 4; param_names=[&quot;μ&quot;,&quot;σ&quot;], chain_type=AbstractMCMC.SamplingOutput)
+chain = sample(model, spl, MCMCThreads(), 100000, 4; param_names=[&quot;μ&quot;,&quot;σ&quot;], chain_type=Chains2)
 
 # Sample 4 chains from the posterior using multiple processes.
-chain = sample(model, spl, MCMCDistributed(), 100000, 4; param_names=[&quot;μ&quot;,&quot;σ&quot;], chain_type=AbstractMCMC.SamplingOutput)</code></pre><h2 id="Metropolis-adjusted-Langevin-algorithm-(MALA)"><a class="docs-heading-anchor" href="#Metropolis-adjusted-Langevin-algorithm-(MALA)">Metropolis-adjusted Langevin algorithm (MALA)</a><a id="Metropolis-adjusted-Langevin-algorithm-(MALA)-1"></a><a class="docs-heading-anchor-permalink" href="#Metropolis-adjusted-Langevin-algorithm-(MALA)" title="Permalink"></a></h2><p>AdvancedMH.jl also offers an implementation of <a href="https://en.wikipedia.org/wiki/Metropolis-adjusted_Langevin_algorithm">MALA</a> if the <code>ForwardDiff</code> and <code>DiffResults</code> packages are available. </p><p>A <code>MALA</code> sampler can be constructed by <code>MALA(proposal)</code> where <code>proposal</code> is a function that takes the gradient computed at the current sample. It is required to specify an initial sample <code>initial_params</code> when calling <code>sample</code>.</p><pre><code class="language-julia hljs"># Import the package.
+chain = sample(model, spl, MCMCDistributed(), 100000, 4; param_names=[&quot;μ&quot;,&quot;σ&quot;], chain_type=Chains2)</code></pre><h2 id="Metropolis-adjusted-Langevin-algorithm-(MALA)"><a class="docs-heading-anchor" href="#Metropolis-adjusted-Langevin-algorithm-(MALA)">Metropolis-adjusted Langevin algorithm (MALA)</a><a id="Metropolis-adjusted-Langevin-algorithm-(MALA)-1"></a><a class="docs-heading-anchor-permalink" href="#Metropolis-adjusted-Langevin-algorithm-(MALA)" title="Permalink"></a></h2><p>AdvancedMH.jl also offers an implementation of <a href="https://en.wikipedia.org/wiki/Metropolis-adjusted_Langevin_algorithm">MALA</a> if the <code>ForwardDiff</code> and <code>DiffResults</code> packages are available. </p><p>A <code>MALA</code> sampler can be constructed by <code>MALA(proposal)</code> where <code>proposal</code> is a function that takes the gradient computed at the current sample. It is required to specify an initial sample <code>initial_params</code> when calling <code>sample</code>.</p><pre><code class="language-julia hljs"># Import the package.
 using AdvancedMH
 using Distributions
 using MCMCChains
@@ -627,4 +609,4 @@ spl = MALA(x -&gt; MvNormal((σ² / 2) .* x, σ² * I))
 # Sample from the posterior.
 chain = sample(model, spl, 100000; initial_params=ones(2), chain_type=StructArray, param_names=[&quot;μ&quot;, &quot;σ&quot;])</code></pre><h3 id="Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)-2"><a class="docs-heading-anchor" href="#Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)-2">Usage with <a href="https://github.com/tpapp/LogDensityProblems.jl"><code>LogDensityProblems.jl</code></a></a><a class="docs-heading-anchor-permalink" href="#Usage-with-[LogDensityProblems.jl](https://github.com/tpapp/LogDensityProblems.jl)-2" title="Permalink"></a></h3><p>As above, we can define the model with the LogDensityProblems.jl interface. We can implement the gradient of the log density function manually, or use <a href="https://github.com/tpapp/LogDensityProblemsAD.jl"><code>LogDensityProblemsAD.jl</code></a> to provide us with the gradient computation used in MALA. Using our implementation of the <code>LogDensityProblems.jl</code> interface above:</p><pre><code class="language-julia hljs">using LogDensityProblemsAD
 model_with_ad = LogDensityProblemsAD.ADgradient(Val(:ForwardDiff), LogTargetDensity())
-sample(model_with_ad, spl, 100000; initial_params=ones(2), chain_type=StructArray, param_names=[&quot;μ&quot;, &quot;σ&quot;])</code></pre></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="api/">AdvancedMH.jl »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 18 December 2026 12:15">Friday 18 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+sample(model_with_ad, spl, 100000; initial_params=ones(2), chain_type=StructArray, param_names=[&quot;μ&quot;, &quot;σ&quot;])</code></pre></article><nav class="docs-footer"><a class="docs-footer-nextpage" href="api/">AdvancedMH.jl »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 21 December 2026 12:15">Monday 21 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
