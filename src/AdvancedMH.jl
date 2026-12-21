@@ -141,14 +141,19 @@ flat_values(params::Real) = [params]
 flat_values(params::AbstractArray{<:Real}) = vec(params)
 flat_values(params::NamedTuple) = mapreduce(flat_values, vcat, values(params))
 
-entry_lengths(params::NamedTuple) = map(length, params)
+# Not 1: a scalar is named `k`, a one-element array `k[1]`.
+entry_length(::Real) = -1
+entry_length(v::AbstractArray{<:Real}) = length(v)
+entry_length(v) = throw(ArgumentError("parameters must be reals or real arrays, got $(typeof(v))"))
+
+entry_lengths(params::NamedTuple) = map(entry_length, params)
 entry_lengths(params) = nothing
 
 function sampling_draw(t::AbstractTransition, names, first_params)
+    entry_lengths(t.params) == entry_lengths(first_params) || throw(ArgumentError("parameter layout differs from the first draw's"))
     values = flat_values(t.params)
     length(names) == length(values) ||
         throw(ArgumentError("expected $(length(values)) parameter names, got $(length(names))"))
-    entry_lengths(t.params) == entry_lengths(first_params) || throw(ArgumentError("parameter layout differs from the first draw's"))
     stats = (lp=t.lp, AbstractMCMC.getstats(t)...)
     return AbstractMCMC.ParamsWithStats((values=values, names=names), stats)
 end

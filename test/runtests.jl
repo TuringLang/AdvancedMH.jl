@@ -204,6 +204,10 @@ include("util.jl")
             ts = [AdvancedMH.Transition((μ=[1.0, 2.0], σ=[3.0]), -3.0, true), AdvancedMH.Transition(p, -3.0, true)]
             @test_throws ArgumentError AbstractMCMC.bundle_samples(ts, model, spl, ts[2], AbstractMCMC.SamplingOutput)
         end
+        for p in ((x=[2.0],), (x=(a=2.0,),), (x="a",))
+            ts = [AdvancedMH.Transition((x=1.0,), -3.0, true), AdvancedMH.Transition(p, -3.0, true)]
+            @test_throws ArgumentError AbstractMCMC.bundle_samples(ts, model, spl, ts[2], AbstractMCMC.SamplingOutput)
+        end
         t = AdvancedMH.Transition((μ=(a=1.0,), σ=2.0), -3.0, true)
         @test_throws ArgumentError AbstractMCMC.bundle_samples([t], model, spl, t, AbstractMCMC.SamplingOutput)
 
